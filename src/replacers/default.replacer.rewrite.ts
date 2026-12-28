@@ -5,7 +5,7 @@
 
 import { dirname, relative } from 'path';
 import { Alias } from '../interfaces';
-import { newStringRegex } from '../utils';
+import { newStringRegex, replaceImportPath } from '../utils';
 import normalizePath = require('normalize-path');
 
 export interface IRewriteImportStatementParams {
@@ -32,15 +32,8 @@ export function formatRelativeAliasPath(file: string, absoluteAliasPath: string)
 export function rewriteImportStatement(params: IRewriteImportStatementParams): string {
   const { orig, alias, relativeAliasPath, requiredModule } = params;
 
-  if (requiredModule) {
-    const specifierRegex = /(["'])(?<path>[^"'\r\n]+)\1/;
-    const match = orig.match(specifierRegex);
-    if (match && match.groups?.path === requiredModule) {
-      const quote = match[1];
-      const quotedOld = `${quote}${requiredModule}${quote}`;
-      const quotedNew = `${quote}${normalizePath(relativeAliasPath)}${quote}`;
-      return orig.replace(quotedOld, quotedNew);
-    }
+  if (requiredModule && orig.match(newStringRegex())?.groups?.path === requiredModule) {
+    return replaceImportPath(orig, normalizePath(relativeAliasPath));
   }
 
   let index = orig.indexOf(alias.prefix);

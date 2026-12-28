@@ -8,7 +8,7 @@
 import { dirname, isAbsolute, join, normalize, relative } from 'path';
 import { isRootOrParentBaseUrl } from '../helpers/path-base-nested';
 import { AliasReplacerArguments } from '../interfaces';
-import { newStringRegex } from '../utils';
+import { newStringRegex, replaceImportPath } from '../utils';
 import { isImportablePath } from '../utils/path-validator';
 import normalizePath = require('normalize-path');
 
@@ -45,16 +45,9 @@ export default function replaceBaseUrlImport(args: AliasReplacerArguments): stri
   }
   config.output.debug('base-url replacer - relativePath: ', relativePath);
 
-  const index = orig.indexOf(requiredModule!);
-  const newImportScript = `${orig.substring(0, index)}${relativePath}/${orig.substring(index)}`;
-  config.output.debug('base-url replacer - newImportScript: ', newImportScript);
-
-  const moduleMatch = newImportScript.match(newStringRegex());
-  const modulePath = moduleMatch?.groups?.path;
-  if (!modulePath) return newImportScript;
-
+  const modulePath = normalizePath(`${relativePath}/${requiredModule}`);
   config.output.debug('base-url replacer - modulePath: ', modulePath);
-  return newImportScript.replace(modulePath, normalizePath(modulePath));
+  return replaceImportPath(orig, modulePath);
 }
 
 function findBaseUrlOutPath(requiredModule: string, config: AliasReplacerArguments['config']): string | undefined {
