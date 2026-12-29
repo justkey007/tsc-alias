@@ -6,7 +6,7 @@
 import { dirname, resolve } from 'path';
 import { StringReplacer } from '../interfaces';
 import { DEFAULT_IMPORT_EXTENSION, DEFAULT_RUNTIME_EXTENSIONS } from './constants';
-import { newImportStatementRegex, newStringRegex } from './import-regex';
+import { newImportStatementRegex, newStringRegex, replaceImportPath } from './import-regex';
 import { resolveExistingRuntimePath, resolvePackageSubpath } from './package-subpath-resolver';
 import normalizePath = require('normalize-path');
 
@@ -41,9 +41,7 @@ class ImportPathResolver {
     this.replaceSourceImportPaths((importStatement) => {
       const match = importStatement.match(newStringRegex());
       if (!match) return importStatement;
-      const { path, pathWithQuotes } = match.groups as { path: string; pathWithQuotes: string };
-      const fullPath = normalizePath(this.resolveFullPath(path, ext));
-      return importStatement.replace(pathWithQuotes, pathWithQuotes.replace(path, fullPath));
+      return replaceImportPath(importStatement, normalizePath(this.resolveFullPath(match.groups!.path, ext)));
     });
     return this;
   }
@@ -78,6 +76,6 @@ class ImportPathResolver {
 }
 
 // Export aliases for the static functions to make usage more friendly.
-export { newImportStatementRegex, newStringRegex };
+export { newImportStatementRegex, newStringRegex, replaceImportPath };
 export const resolveFullImportPaths = ImportPathResolver.resolveFullImportPaths;
 export const replaceSourceImportPaths = ImportPathResolver.replaceSourceImportPaths;

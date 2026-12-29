@@ -1,4 +1,4 @@
-import { newImportStatementRegex, newStringRegex } from '../src/utils';
+import { newImportStatementRegex, newStringRegex, replaceImportPath } from '../src/utils';
 
 /**
  * Sample JavaScript code with a bunch of require/import
@@ -73,4 +73,24 @@ it(`Import regex matches dynamic import with options/attributes`, function () {
   const matches = statement.match(newImportStatementRegex('g'));
   expect(matches).toBeTruthy();
   expect(matches?.[0]).toBe(`import('@app/data.json', { with: { type: 'json' } })`);
+});
+
+describe('Import paths after comments with strings', () => {
+  const imports = [
+    `import(/* webpackChunkName: "name" */ "path")`,
+    `import(/* webpackChunkName: 'name', webpackPrefetch: true */ 'path')`,
+    `import(/* webpackChunkName: "path" */ "path")`,
+    `import(/* it's */ 'path')`,
+    `import(\n/* webpackPrefetch: true */\n/*\n * webpackChunkName: "name"\n */\n"path")`
+  ];
+
+  it.each(imports)('finds the path of %s', (code) => {
+    expect(code.match(newImportStatementRegex('g'))).toEqual([code]);
+    expect(code.match(newStringRegex())?.groups?.path).toBe('path');
+  });
+
+  it.each(imports)('only replaces the path of %s', (code) => {
+    const end = code.lastIndexOf('path');
+    expect(replaceImportPath(code, './$&')).toBe(`${code.slice(0, end)}./$&${code.slice(end + 'path'.length)}`);
+  });
 });
